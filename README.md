@@ -8,8 +8,9 @@
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg)](pyproject.toml)
 [![Security Policy](https://img.shields.io/badge/Security-Policy-green.svg)](SECURITY.md)
 [![Build Log](https://img.shields.io/badge/Trace-BUILD__LOG.md-orange.svg)](BUILD_LOG.md)
+[![Project Blueprint](https://img.shields.io/badge/Blueprint-PROJECT__BLUEPRINT.md-purple.svg)](PROJECT_BLUEPRINT.md)
 
-> **Project Status:** Under active, milestone-driven development. Every file added, modified, or verified is continuously recorded in [`BUILD_LOG.md`](BUILD_LOG.md).
+> **Project Status:** Under active, milestone-driven development. See [`PROJECT_BLUEPRINT.md`](PROJECT_BLUEPRINT.md) for the complete end-to-end build plan and [`BUILD_LOG.md`](BUILD_LOG.md) for the continuous change log.
 
 ---
 
@@ -105,6 +106,7 @@ Legend: `[ready]` = implemented/populated, `[scaffold]` = directory/file placeho
 ```text
 warroom/
 ├── README.md                              # [ready] Project documentation & architecture
+├── PROJECT_BLUEPRINT.md                   # [ready] Complete end-to-end structure & phase roadmap
 ├── BUILD_LOG.md                           # [ready] Continuous trace of all changes & checks
 ├── LICENSE                                # [ready] MIT License
 ├── SECURITY.md                            # [ready] Security policy & architecture controls

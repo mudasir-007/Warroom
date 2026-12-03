@@ -1,116 +1,25 @@
-name: warroom
+# Incident War Room - local stack
+# Step 1: Postgres only. Other services are added step by step.
 
 services:
-  # ---------- Data ----------
   postgres:
-    image: pgvector/pgvector:pg16
+    image: postgres:16-alpine
+    container_name: warroom-postgres
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: warroom
-      POSTGRES_PASSWORD: warroom
-      POSTGRES_DB: warroom
-    ports: ["5432:5432"]
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U warroom"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
       interval: 5s
+      timeout: 5s
       retries: 10
-
-  redis:
-    image: redis:7-alpine
-    ports: ["6379:6379"]
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      retries: 10
-
-  # ---------- Observability ----------
-  prometheus:
-    image: prom/prometheus:latest
-    volumes:
-      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-    ports: ["9090:9090"]
-
-  loki:
-    image: grafana/loki:latest
-    command: -config.file=/etc/loki/loki-config.yml
-    volumes:
-      - ./infra/loki/loki-config.yml:/etc/loki/loki-config.yml:ro
-    ports: ["3100:3100"]
-
-  promtail:
-    image: grafana/promtail:latest
-    volumes:
-      - ./infra/promtail/promtail-config.yml:/etc/promtail/promtail-config.yml:ro
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
-    command: -config.file=/etc/promtail/promtail-config.yml
-
-  jaeger:
-    image: jaegertracing/all-in-one:latest
-    environment:
-      COLLECTOR_OTLP_ENABLED: "true"
-    ports:
-      - "16686:16686"   # UI
-      - "4317:4317"     # OTLP gRPC
-      - "4318:4318"     # OTLP HTTP
-
-  # ---------- Demo microservices ----------
-  gateway:
-    build: { context: ., dockerfile: services/gateway/Dockerfile }
-    environment:
-      ORDERS_URL: http://orders:8000
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
-    ports: ["8000:8000"]
-    depends_on: [orders, jaeger]
-
-  orders:
-    build: { context: ., dockerfile: services/orders/Dockerfile }
-    environment:
-      PAYMENTS_URL: http://payments:8000
-      INVENTORY_URL: http://inventory:8000
-      DATABASE_URL: postgresql+asyncpg://warroom:warroom@postgres:5432/warroom
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
-    ports: ["8001:8000"]
-    depends_on: [postgres, jaeger]
-
-  payments:
-    build: { context: ., dockerfile: services/payments/Dockerfile }
-    environment:
-      DATABASE_URL: postgresql+asyncpg://warroom:warroom@postgres:5432/warroom
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
-    ports: ["8002:8000"]
-    depends_on: [postgres, jaeger]
-
-  inventory:
-    build: { context: ., dockerfile: services/inventory/Dockerfile }
-    environment:
-      DATABASE_URL: postgresql+asyncpg://warroom:warroom@postgres:5432/warroom
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
-    ports: ["8003:8000"]
-    depends_on: [postgres, jaeger]
-
-  # ---------- Agent ----------
-  agent:
-    build: { context: ., dockerfile: agent/Dockerfile }
-    environment:
-      DATABASE_URL: postgresql+asyncpg://warroom:warroom@postgres:5432/warroom
-      REDIS_URL: redis://redis:6379/0
-      PROMETHEUS_URL: http://prometheus:9090
-      LOKI_URL: http://loki:3100
-      JAEGER_URL: http://jaeger:16686
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
-      OPENAI_API_KEY: ${OPENAI_API_KEY}
-    ports: ["8010:8000"]
-    depends_on: [postgres, redis, prometheus, loki, jaeger]
-
-  # ---------- Frontend ----------
-  frontend:
-    build: { context: ./frontend }
-    ports: ["5173:5173"]
-    environment:
-      VITE_AGENT_WS: ws://localhost:8010/ws
-    depends_on: [agent]
 
 volumes:
-  pgdata:
+  postgres_data:

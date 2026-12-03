@@ -1,4 +1,6 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
+
+RUN useradd --create-home --shell /bin/bash appuser
 
 WORKDIR /app
 
@@ -10,8 +12,10 @@ RUN pip install --no-cache-dir /app/common
 COPY services/payments /app/payments
 WORKDIR /app/payments
 
-# Install local dependencies
-RUN pip install --no-cache-dir fastapi uvicorn[standard]
+# Install service runtime dependencies
+RUN pip install --no-cache-dir "uvicorn[standard]>=0.30" && chown -R appuser:appuser /app
+
+USER appuser
 
 EXPOSE 8000
 

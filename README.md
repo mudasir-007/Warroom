@@ -6,11 +6,8 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB.svg)](pyproject.toml)
-[![Security Policy](https://img.shields.io/badge/Security-Policy-green.svg)](SECURITY.md)
-[![Build Log](https://img.shields.io/badge/Trace-BUILD__LOG.md-orange.svg)](BUILD_LOG.md)
-[![Project Blueprint](https://img.shields.io/badge/Blueprint-PROJECT__BLUEPRINT.md-purple.svg)](PROJECT_BLUEPRINT.md)
 
-> **Project Status:** Under active, milestone-driven development. See [`PROJECT_BLUEPRINT.md`](PROJECT_BLUEPRINT.md) for the complete end-to-end build plan and [`BUILD_LOG.md`](BUILD_LOG.md) for the continuous change log.
+> **Project Status:** `v0.1.0` complete end-to-end across microservices, Prometheus/Grafana/Loki/Jaeger observability, fault injection, 14-agent LangGraph investigation engine, React live dashboard, and golden-incident evals.
 
 ---
 
@@ -101,96 +98,89 @@ flowchart TD
 
 ## Full Project Structure
 
-Legend: `[ready]` = implemented/populated, `[scaffold]` = directory/file placeholder ready for implementation, `[planned]` = scheduled in roadmap.
-
 ```text
 warroom/
-├── README.md                              # [ready] Project documentation & architecture
-├── PROJECT_BLUEPRINT.md                   # [ready] Complete end-to-end structure & phase roadmap
-├── BUILD_LOG.md                           # [ready] Continuous trace of all changes & checks
-├── LICENSE                                # [ready] MIT License
-├── SECURITY.md                            # [ready] Security policy & architecture controls
-├── pyproject.toml                         # [ready] Root Python 3.12+, Ruff, Pytest config
-├── docker-compose.yml                     # [ready] Local stack (Postgres active; observability & services incremental)
-├── .env.example                           # [ready] Environment variable template (never commit .env)
-├── .gitignore                             # [ready] Git ignore rules
+├── README.md                              # Project documentation & architecture
+├── LICENSE                                # MIT License
+├── Makefile                               # Operator commands (up, down, test, lint, fault-*)
+├── pyproject.toml                         # Root Python 3.12+, Ruff, Pytest config
+├── docker-compose.yml                     # Full local stack (Postgres, Observability, Services, Agent, UI)
+├── .dockerignore                          # Minimal build context & secret exclusion
+├── .env.example                           # Environment variable template (never commit .env)
+├── .gitignore                             # Git ignore rules
 │
-├── agent/                                 # [scaffold] LangGraph multi-agent system
+├── agent/                                 # LangGraph 14-agent investigation system
+│   ├── Dockerfile                         # Non-root Python 3.12 image
 │   ├── pyproject.toml
+│   ├── tests/test_agent.py                # Safety policy, sanitization & redaction tests
 │   └── warroom_agent/
 │       ├── __init__.py
-│       ├── main.py                        # FastAPI / WebSocket entry point
-│       ├── graph.py                       # LangGraph state machine & routing
+│       ├── config.py                      # Pydantic Settings
+│       ├── llm.py                         # Secret redaction + optional OpenAI/Gemini JSON calls
+│       ├── main.py                        # FastAPI / WebSocket server & Prometheus webhook
+│       ├── graph.py                       # LangGraph fan-out/fan-in workflow
 │       ├── state.py                       # Shared IncidentState schema
 │       ├── policies/
-│       │   └── safety.yaml                # Guardrails & approval policies
-│       ├── agents/                        # 14 specialist agents (see Agent Roster)
+│       │   └── safety.yaml                # Deterministic guardrails & approval policies
+│       ├── agents/                        # 14 specialist agents (see Agent Roster) + _helpers.py
 │       └── tools/
 │           ├── prometheus.py              # PromQL query tool
 │           ├── loki.py                    # LogQL query tool
 │           ├── jaeger.py                  # Trace lookup tool
 │           ├── git_deploys.py             # Deploy & diff inspection tool
-│           └── vector_search.py           # pgvector / Pinecone similarity search
+│           └── vector_search.py           # PostgreSQL knowledge retrieval
 │
 ├── services/                              # Demo microservices under investigation
-│   ├── common/                            # [ready] Shared warroom-common library
+│   ├── common/                            # Shared warroom-common library
 │   │   ├── pyproject.toml
+│   │   ├── tests/test_common.py
 │   │   └── warroom_common/
 │   │       ├── __init__.py
-│   │       ├── logging.py                 # Structured JSONFormatter logger
+│   │       ├── db.py                      # Shared psycopg connection & healthcheck
+│   │       ├── logging.py                 # Structured JSONFormatter + OTel trace_id
+│   │       ├── metrics.py                 # Prometheus RED metrics & /metrics endpoint
 │   │       ├── models.py                  # EvidenceCard, Hypothesis, Remediation
-│   │       └── tracing.py                 # OpenTelemetry + FastAPI OTLP instrumentation
-│   ├── payments/                          # [ready] FastAPI payments service + Dockerfile
-│   │   ├── Dockerfile
-│   │   └── main.py
-│   ├── gateway/                           # [scaffold] API gateway service
-│   ├── orders/                            # [scaffold] Orders service (Postgres-backed)
-│   └── inventory/                         # [scaffold] Inventory service
+│   │       └── tracing.py                 # OpenTelemetry + FastAPI/HTTPX OTLP instrumentation
+│   ├── tests/test_services.py
+│   ├── payments/                          # FastAPI payments service + Dockerfile
+│   ├── gateway/                           # API gateway edge + rate limiting + security headers
+│   ├── orders/                            # Orders orchestration + inventory compensation
+│   └── inventory/                         # Stock reserve/release + sandbox fault hooks
 │
 ├── infra/                                 # Observability & database infrastructure
-│   ├── postgres/
-│   │   └── init.sql                       # [ready] pgvector extension, runbooks, past_incidents, orders, payments
-│   ├── prometheus/
-│   │   └── prometheus.yml                 # [scaffold] Scrape targets & alert rules
-│   ├── grafana/                           # [planned] Datasources & pre-provisioned dashboards
-│   │   ├── provisioning/
-│   │   │   ├── datasources/               # Prometheus, Loki, Jaeger datasources
-│   │   │   └── dashboards/                # Service health, RED metrics, War Room KPIs
-│   ├── loki/
-│   │   └── loki-config.yml                # [scaffold] Log retention & storage config
-│   ├── promtail/
-│   │   └── promtail-config.yml            # [scaffold] Container JSON log shipping
-│   └── jaeger/                            # [scaffold] OTLP collector config
+│   ├── postgres/init.sql                  # pgvector extension, runbooks, past_incidents, orders, payments, inventory
+│   ├── prometheus/                        # prometheus.yml & alerts.yml
+│   ├── grafana/provisioning/              # Auto-provisioned Prometheus/Loki/Jaeger & RED dashboard
+│   ├── loki/loki-config.yml               # Log retention & TSDB storage config
+│   ├── promtail/promtail-config.yml       # Container JSON log shipping
+│   └── jaeger/                            # OTLP distributed tracing (4317/4318)
 │
-├── fault_injector/                        # [scaffold] Controlled chaos & outage simulator
+├── fault_injector/                        # Controlled chaos & outage simulator (WARROOM_ENV=local)
 │   ├── pyproject.toml
-│   └── scenarios/
-│       ├── bad_deploy.yaml                # Faulty release regression
-│       ├── db_lock.yaml                   # Long-held Postgres lock contention
-│       └── memory_leak.yaml               # Gradual memory exhaustion / OOM
+│   ├── tests/test_fault_injector.py
+│   ├── warroom_faults/cli.py
+│   └── scenarios/                         # bad_deploy.yaml, db_lock.yaml, memory_leak.yaml
 │
-├── loadtest/                              # [scaffold] Baseline synthetic traffic
+├── loadtest/                              # Baseline synthetic traffic
 │   └── locustfile.py
 │
-├── evals/                                 # [scaffold] Agent accuracy & regression suite
+├── evals/                                 # Agent accuracy & security regression suite
 │   ├── pyproject.toml
+│   ├── seed_knowledge.py                  # Idempotent runbooks & past_incidents seeder
 │   ├── test_root_cause_accuracy.py
-│   └── golden_incidents/                  # Ground-truth incident fixtures
+│   └── golden_incidents/                  # bad_deploy.json, db_lock.json, memory_leak.json
 │
-└── frontend/                              # [scaffold] React + TypeScript + Vite dashboard
+└── frontend/                              # React + TypeScript + Vite live War Room UI
+    ├── Dockerfile                         # Non-root Nginx static + /api & /ws reverse proxy
+    ├── nginx.conf                         # CSP, XFO, XCTO headers + proxy rules
     ├── package.json
+    ├── tsconfig.json
     ├── vite.config.ts
     └── src/
         ├── App.tsx
-        ├── store.ts                       # Client state store
-        ├── ws.ts                          # Live WebSocket client
-        └── components/
-            ├── IncidentHeader.tsx
-            ├── EvidenceFeed.tsx
-            ├── HypothesisBoard.tsx
-            ├── DebatePanel.tsx
-            ├── RemediationCard.tsx
-            └── CommsFeed.tsx
+        ├── store.ts                       # REST + WebSocket state store
+        ├── ws.ts                          # Resilient WebSocket client
+        └── components/                    # IncidentHeader, EvidenceFeed, HypothesisBoard, DebatePanel, RemediationCard, CommsFeed
 ```
 
 ---
@@ -212,7 +202,7 @@ warroom/
 
 ## Security & Governance
 
-Production-grade reliability requires strict safety boundaries around autonomous AI agents. See [`SECURITY.md`](SECURITY.md) for the full policy. Key principles built into this repository:
+Production-grade reliability requires strict safety boundaries around autonomous AI agents. Key principles built into this repository:
 
 * **Human-in-the-Loop Guardrails:** `Remediation.requires_human_approval` defaults to `True` (`services/common/warroom_common/models.py`), and all proposed actions must pass `safety_checker` against `agent/warroom_agent/policies/safety.yaml`.
 * **Secrets Isolation:** `.env` is gitignored; only `.env.example` is committed. API keys (`OPENAI_API_KEY`, `GOOGLE_API_KEY`, `LANGSMITH_API_KEY`, `PINECONE_API_KEY`) and DB credentials are injected via environment variables.
@@ -238,7 +228,7 @@ Production-grade reliability requires strict safety boundaries around autonomous
 ### Prerequisites
 * Docker & Docker Compose
 * Python `>=3.12` (with `uv` or `pip`)
-* Node.js `>=20` (for `frontend/`, once implemented)
+* Node.js `>=20` (for local `frontend/` development)
 
 ### 1. Clone & Configure Environment
 
@@ -249,32 +239,35 @@ cp .env.example .env
 # Edit .env with your PostgreSQL credentials and LLM / LangSmith / Pinecone keys
 ```
 
-### 2. Start Local Infrastructure (Step 1: PostgreSQL + pgvector)
+### 2. Start the Full Stack
 
 ```bash
-docker compose up -d
-docker compose ps
+make up        # builds and starts Postgres, Observability, Services, Agent, and UI
+make ps        # verify all containers are healthy
+make seed      # seed runbooks and past_incidents into PostgreSQL
 ```
 
-`infra/postgres/init.sql` automatically initializes the `vector` extension, `runbooks`, `past_incidents`, `orders`, and `payments` tables on first boot.
+Endpoints once running:
+* **War Room UI:** `http://localhost:5173`
+* **Agent API:** `http://localhost:8080`
+* **Gateway API:** `http://localhost:8000`
+* **Grafana:** `http://localhost:3000`
+* **Prometheus:** `http://localhost:9090`
+* **Jaeger UI:** `http://localhost:16686`
 
 ### 3. Developer Tooling (Linting & Tests)
 
 ```bash
-ruff check .
-pytest
+make lint      # ruff check .
+make test      # pytest -v
 ```
-
-### 4. Track Every Change
-
-All incremental milestones, file edits, and verification runs are logged chronologically in [`BUILD_LOG.md`](BUILD_LOG.md).
 
 ---
 
 ## Roadmap
 
-- [x] Root project scaffold, `pyproject.toml`, `.env.example`, `.gitignore`
-- [x] Continuous change tracking (`BUILD_LOG.md`), `LICENSE`, `SECURITY.md`, and production `README.md`
+- [x] Root project scaffold, `pyproject.toml`, `Makefile`, `.dockerignore`, `.env.example`, `.gitignore`
+- [x] `LICENSE` and production `README.md`
 - [x] PostgreSQL 16 + `pgvector` schema (`infra/postgres/init.sql`) and Compose service
 - [x] Shared package `warroom-common` (JSON logging, OTel tracing, Prometheus metrics, Pydantic domain models)
 - [x] Initial `payments` microservice scaffold (`services/payments/`)

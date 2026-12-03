@@ -90,6 +90,11 @@ services:
       - "4318:4318"
     networks:
       - warroom-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:14269/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   grafana:
     image: grafana/grafana:11.2.2
@@ -123,6 +128,8 @@ services:
       dockerfile: services/payments/Dockerfile
     container_name: warroom-payments
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       WARROOM_ENV: local
       DATABASE_URL: postgresql://${POSTGRES_USER:-warroom}:${POSTGRES_PASSWORD:-change_me}@postgres:5432/${POSTGRES_DB:-warroom}
@@ -144,6 +151,8 @@ services:
       dockerfile: services/inventory/Dockerfile
     container_name: warroom-inventory
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       WARROOM_ENV: local
       DATABASE_URL: postgresql://${POSTGRES_USER:-warroom}:${POSTGRES_PASSWORD:-change_me}@postgres:5432/${POSTGRES_DB:-warroom}
@@ -165,6 +174,8 @@ services:
       dockerfile: services/orders/Dockerfile
     container_name: warroom-orders
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       WARROOM_ENV: local
       DATABASE_URL: postgresql://${POSTGRES_USER:-warroom}:${POSTGRES_PASSWORD:-change_me}@postgres:5432/${POSTGRES_DB:-warroom}
@@ -192,6 +203,8 @@ services:
       dockerfile: services/gateway/Dockerfile
     container_name: warroom-gateway
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       WARROOM_ENV: local
       ORDERS_URL: http://orders:8000
@@ -218,6 +231,8 @@ services:
       dockerfile: agent/Dockerfile
     container_name: warroom-agent
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       WARROOM_ENV: local
       DATABASE_URL: postgresql://${POSTGRES_USER:-warroom}:${POSTGRES_PASSWORD:-change_me}@postgres:5432/${POSTGRES_DB:-warroom}
@@ -256,6 +271,8 @@ services:
       dockerfile: frontend/Dockerfile
     container_name: warroom-frontend
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "5173:8080"
     depends_on:
@@ -263,6 +280,11 @@ services:
         condition: service_healthy
     networks:
       - warroom-net
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
 networks:
   warroom-net:

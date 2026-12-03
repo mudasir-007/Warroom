@@ -35,3 +35,16 @@ CREATE TABLE IF NOT EXISTS payments (
   amount NUMERIC NOT NULL,
   created_at TIMESTAMPTZ DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS inventory (
+  sku TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  stock INT NOT NULL CHECK (stock >= 0),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+INSERT INTO inventory (sku, name, stock) VALUES
+  ('SKU-LAPTOP', 'Developer Workstation', 500),
+  ('SKU-MONITOR', '4K Ultrawide Monitor', 500),
+  ('SKU-KEYBOARD', 'Mechanical Keyboard', 1000)
+ON CONFLICT (sku) DO NOTHING;

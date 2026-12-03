@@ -36,6 +36,7 @@ Thumbs.db
 node_modules/
 frontend/dist/
 
-# Local build logs & blueprint (kept locally only)
+# Local docs (kept locally only)
 BUILD_LOG.md
 PROJECT_BLUEPRINT.md
+SECURITY.md

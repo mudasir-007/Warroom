@@ -15,9 +15,16 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+exclude = ["frontend/node_modules", ".venv"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
-testpaths = ["evals"]
+testpaths = [
+    "services/common/tests",
+    "services/tests",
+    "fault_injector/tests",
+    "agent/tests",
+    "evals",
+]

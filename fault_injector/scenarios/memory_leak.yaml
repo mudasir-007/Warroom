@@ -1,0 +1,17 @@
+name: memory_leak
+service: inventory
+severity: high
+description: >
+  Allocates retained memory chunks in the inventory service to simulate a
+  steady memory leak leading to resource saturation.
+endpoint: /_fault
+duration_seconds: 120
+payload:
+  mode: memory_leak
+  megabytes: 64
+reset_payload:
+  mode: reset
+expected_signals:
+  - "Loki: Simulated memory allocation retained_mb warning logs"
+  - "Container stats: Elevated RSS memory growth on warroom-inventory"
+expected_root_cause: "Unbounded in-memory retention in inventory service"

@@ -1,0 +1,18 @@
+name: bad_deploy
+service: payments
+severity: critical
+description: >
+  Simulates a bad release (v2.4.1) in the payments service introducing a 75%
+  HTTP 500 failure rate and 1500ms added latency on /charge.
+endpoint: /_fault
+duration_seconds: 120
+payload:
+  error_rate: 0.75
+  latency_ms: 1500.0
+reset_payload:
+  error_rate: 0.0
+  latency_ms: 0.0
+expected_signals:
+  - "Prometheus: HighErrorRate and HighRequestLatencyP95 on service=payments"
+  - "Loki: Simulated payment gateway failure error logs"
+  - "Jaeger: 500 spans on orders -> payments POST /charge"

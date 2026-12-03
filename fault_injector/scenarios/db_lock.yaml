@@ -1,0 +1,18 @@
+name: db_lock
+service: inventory
+severity: critical
+description: >
+  Holds an uncommitted PostgreSQL FOR UPDATE row lock on SKU-LAPTOP in
+  inventory, blocking concurrent stock reservations and spiking checkout latency.
+endpoint: /_fault
+duration_seconds: 45
+payload:
+  mode: db_lock
+  sku: SKU-LAPTOP
+  duration_seconds: 45.0
+reset_payload:
+  mode: reset
+expected_signals:
+  - "Prometheus: HighRequestLatencyP95 on service=inventory and service=orders"
+  - "Loki: Holding row lock on SKU-LAPTOP warning logs"
+  - "Jaeger: Long-running inventory_reserve spans blocked on DB"

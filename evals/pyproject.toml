@@ -1,0 +1,15 @@
+[project]
+name = "warroom-evals"
+version = "0.1.0"
+description = "Golden incident evaluation suite and knowledge seeder for Incident War Room"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.0",
+    "pytest>=8.0",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+db = [
+    "psycopg[binary]>=3.2",
+]

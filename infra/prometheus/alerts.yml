@@ -1,0 +1,38 @@
+groups:
+  - name: warroom-service-alerts
+    rules:
+      - alert: ServiceDown
+        expr: up{job=~"gateway|orders|payments|inventory"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Service {{ $labels.job }} is unreachable"
+          description: "Prometheus failed to scrape {{ $labels.job }} for 30 seconds."
+
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{status=~"5.."}[1m]))
+            /
+            clamp_min(sum by (service) (rate(http_requests_total[1m])), 0.001)
+          ) > 0.05
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "High 5xx error rate on {{ $labels.service }}"
+          description: "5xx error ratio on {{ $labels.service }} exceeded 5% over the last 1m."
+
+      - alert: HighRequestLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (service, le) (rate(http_request_duration_seconds_bucket[1m]))
+          ) > 1.0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High p95 latency on {{ $labels.service }}"
+          description: "95th percentile request latency on {{ $labels.service }} exceeded 1.0s."

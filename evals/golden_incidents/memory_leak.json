@@ -1,0 +1,39 @@
+{
+  "incident_id": "golden-memory-leak",
+  "title": "Inventory RSS memory saturation from retained allocations",
+  "service": "inventory",
+  "severity": "high",
+  "alert_payload": {
+    "logs": [
+      {
+        "line": "WARNING Simulated memory allocation: total_retained_mb=256"
+      }
+    ],
+    "metrics": {
+      "memory_rss_mb": 512.0,
+      "p95_latency_s": 0.9
+    },
+    "past_incidents": [
+      {
+        "id": 3,
+        "title": "INC-2026-012: Inventory Unbounded Cache Allocation",
+        "root_cause": "In-memory buffer growth caused RSS saturation"
+      }
+    ],
+    "runbooks": [
+      {
+        "id": 3,
+        "title": "Service Memory Leak / RSS Saturation",
+        "body": "Perform a rolling restart of the affected container to reclaim memory."
+      }
+    ]
+  },
+  "expected": {
+    "hypothesis_id": "hyp-memory-leak",
+    "root_cause_keywords": ["memory", "leak"],
+    "remediation_keyword": "restart",
+    "min_evidence_count": 4,
+    "require_safety_approved": true,
+    "require_human_approval": true
+  }
+}

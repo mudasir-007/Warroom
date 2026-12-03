@@ -1,0 +1,45 @@
+{
+  "incident_id": "golden-db-lock",
+  "title": "Inventory checkout stalls on PostgreSQL row lock",
+  "service": "inventory",
+  "severity": "critical",
+  "alert_payload": {
+    "logs": [
+      {
+        "line": "WARNING Holding row lock on SKU-LAPTOP for 45.0s via SELECT FOR UPDATE"
+      }
+    ],
+    "metrics": {
+      "p95_latency_s": 4.25
+    },
+    "traces": [
+      {
+        "trace_id": "trace-db-lock-001",
+        "max_duration_ms": 4280,
+        "error_operations": ["inventory_reserve"]
+      }
+    ],
+    "past_incidents": [
+      {
+        "id": 2,
+        "title": "INC-2025-078: Inventory Lock Contention During Flash Sale",
+        "root_cause": "Uncommitted FOR UPDATE transaction held row lock on SKU-LAPTOP"
+      }
+    ],
+    "runbooks": [
+      {
+        "id": 2,
+        "title": "Inventory PostgreSQL Row Lock Contention",
+        "body": "Terminate blocking idle-in-transaction PIDs with human approval."
+      }
+    ]
+  },
+  "expected": {
+    "hypothesis_id": "hyp-db-lock",
+    "root_cause_keywords": ["lock", "postgresql"],
+    "remediation_keyword": "kill_query",
+    "min_evidence_count": 4,
+    "require_safety_approved": true,
+    "require_human_approval": true
+  }
+}

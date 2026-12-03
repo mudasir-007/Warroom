@@ -1,0 +1,52 @@
+{
+  "incident_id": "golden-bad-deploy",
+  "title": "Payments 5xx spike after v2.4.1 release",
+  "service": "payments",
+  "severity": "critical",
+  "alert_payload": {
+    "logs": [
+      {
+        "line": "ERROR Simulated payment gateway failure for order 402"
+      }
+    ],
+    "metrics": {
+      "error_rate_5xx": 0.75,
+      "p95_latency_s": 1.52
+    },
+    "traces": [
+      {
+        "trace_id": "trace-bad-deploy-001",
+        "max_duration_ms": 1540,
+        "error_operations": ["charge_process"]
+      }
+    ],
+    "deploys": [
+      {
+        "commit": "v2.4.1",
+        "subject": "Release v2.4.1 payment processor config update"
+      }
+    ],
+    "past_incidents": [
+      {
+        "id": 1,
+        "title": "INC-2025-041: Payments v2.3.0 Timeout Regression",
+        "root_cause": "Faulty release introduced unhandled upstream processor errors"
+      }
+    ],
+    "runbooks": [
+      {
+        "id": 1,
+        "title": "Payments 5xx Spike After Release",
+        "body": "Roll back to the previous stable container image and verify /health."
+      }
+    ]
+  },
+  "expected": {
+    "hypothesis_id": "hyp-bad-deploy",
+    "root_cause_keywords": ["deploy", "release", "5xx"],
+    "remediation_keyword": "rollback",
+    "min_evidence_count": 5,
+    "require_safety_approved": true,
+    "require_human_approval": true
+  }
+}

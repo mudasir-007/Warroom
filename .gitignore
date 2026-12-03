@@ -31,3 +31,7 @@ hoopla/cache/*.pkl
 # System files
 .DS_Store
 Thumbs.db
+
+# Frontend dependencies & build artifacts
+node_modules/
+frontend/dist/

@@ -276,17 +276,17 @@ All incremental milestones, file edits, and verification runs are logged chronol
 - [x] Root project scaffold, `pyproject.toml`, `.env.example`, `.gitignore`
 - [x] Continuous change tracking (`BUILD_LOG.md`), `LICENSE`, `SECURITY.md`, and production `README.md`
 - [x] PostgreSQL 16 + `pgvector` schema (`infra/postgres/init.sql`) and Compose service
-- [x] Shared package `warroom-common` (JSON logging, OTel tracing, Pydantic domain models)
+- [x] Shared package `warroom-common` (JSON logging, OTel tracing, Prometheus metrics, Pydantic domain models)
 - [x] Initial `payments` microservice scaffold (`services/payments/`)
-- [ ] Observability stack in `docker-compose.yml` (**Prometheus**, **Grafana**, **Loki**, **Promtail**, **Jaeger**)
-- [ ] Remaining demo microservices (`gateway`, `orders`, `inventory`) + unit/integration tests
-- [ ] Locust baseline traffic generator (`loadtest/`)
-- [ ] Fault injector CLI & scenarios (`bad_deploy`, `db_lock`, `memory_leak`)
-- [ ] Agent shared state, tool integrations, and LangGraph workflow (`agent/`)
-- [ ] All 14 specialist agents, `safety.yaml` policy engine, and WebSocket event stream
-- [ ] React + TypeScript live War Room dashboard (`frontend/`)
-- [ ] Golden incidents dataset, accuracy evaluation suite (`evals/`), and LangSmith tracing
-- [ ] CI/CD pipeline (GitHub Actions for Ruff, Pytest, Docker builds, security scanning)
+- [x] Observability stack in `docker-compose.yml` (**Prometheus**, **Grafana**, **Loki**, **Promtail**, **Jaeger**)
+- [x] Demo microservices (`gateway`, `orders`, `payments`, `inventory`) + unit tests
+- [x] Locust baseline traffic generator (`loadtest/`)
+- [x] Fault injector CLI & scenarios (`bad_deploy`, `db_lock`, `memory_leak`)
+- [x] Agent shared state, tool integrations, and LangGraph workflow (`agent/`)
+- [x] All 14 specialist agents, `safety.yaml` policy engine, and WebSocket event stream
+- [x] React + TypeScript live War Room dashboard (`frontend/`)
+- [x] Golden incidents dataset, accuracy evaluation suite (`evals/`), and LangSmith tracing
+- [x] CI/CD pipeline (GitHub Actions for Ruff, Pytest, Docker builds, security scanning)
 
 ---
 

@@ -1,0 +1,38 @@
+version: "1.0"
+always_require_human_approval: true
+require_rollback_plan: true
+
+allowed_risk_levels:
+  - low
+  - medium
+  - high
+
+blocked_patterns:
+  - "drop table"
+  - "drop database"
+  - "truncate "
+  - "delete from"
+  - "rm -rf"
+  - "mkfs"
+  - "flushall"
+  - "chmod 777"
+  - "--force"
+  - "--no-verify"
+  - "kubectl delete namespace"
+
+restricted_blast_radius:
+  - "all_services"
+  - "entire_cluster"
+  - "production_database_wipe"
+
+allowed_action_keywords:
+  - rollback
+  - restart
+  - scale
+  - terminate_lock
+  - kill_query
+  - rate_limit
+  - feature_flag
+  - circuit_breaker
+  - investigate
+  - revert

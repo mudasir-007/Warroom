@@ -2,6 +2,7 @@ services:
   - type: web
     name: warroom-payments
     runtime: docker
+    plan: free
     dockerfilePath: services/payments/Dockerfile
     dockerContext: .
     healthCheckPath: /health
@@ -14,6 +15,7 @@ services:
   - type: web
     name: warroom-inventory
     runtime: docker
+    plan: free
     dockerfilePath: services/inventory/Dockerfile
     dockerContext: .
     healthCheckPath: /health
@@ -26,6 +28,7 @@ services:
   - type: web
     name: warroom-orders
     runtime: docker
+    plan: free
     dockerfilePath: services/orders/Dockerfile
     dockerContext: .
     healthCheckPath: /health
@@ -35,13 +38,14 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: INVENTORY_URL
-        sync: false
+        value: ""
       - key: PAYMENTS_URL
-        sync: false
+        value: ""
 
   - type: web
     name: warroom-gateway
     runtime: docker
+    plan: free
     dockerfilePath: services/gateway/Dockerfile
     dockerContext: .
     healthCheckPath: /health
@@ -49,15 +53,16 @@ services:
       - key: WARROOM_ENV
         value: local
       - key: ORDERS_URL
-        sync: false
+        value: ""
       - key: INVENTORY_URL
-        sync: false
+        value: ""
       - key: PAYMENTS_URL
-        sync: false
+        value: ""
 
   - type: web
     name: warroom-agent
     runtime: docker
+    plan: free
     dockerfilePath: agent/Dockerfile
     dockerContext: .
     healthCheckPath: /health
@@ -67,21 +72,29 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: GATEWAY_URL
-        sync: false
+        value: ""
       - key: ORDERS_URL
-        sync: false
+        value: ""
       - key: INVENTORY_URL
-        sync: false
+        value: ""
       - key: PAYMENTS_URL
-        sync: false
+        value: ""
       - key: LLM_PROVIDER_ORDER
         value: groq,gemini,openai
+      - key: LLM_MODEL_GROQ
+        value: qwen/qwen3.8-27b
+      - key: LLM_MODEL_GROQ_REASONING
+        value: openai/gpt-oss-120b
+      - key: LLM_MODEL_GOOGLE
+        value: gemini-3.5-flash-lite
+      - key: LLM_MODEL_GOOGLE_REASONING
+        value: gemini-3.5-flash-lite
       - key: GROQ_API_KEY
         sync: false
       - key: GOOGLE_API_KEY
         sync: false
       - key: OPENAI_API_KEY
-        sync: false
+        value: ""
       - key: LANGSMITH_TRACING
         value: "true"
       - key: LANGSMITH_API_KEY
@@ -89,6 +102,6 @@ services:
       - key: LANGSMITH_PROJECT
         value: incident-war-room
       - key: CORS_ORIGINS
-        sync: false
+        value: "http://localhost:5173"
       - key: AGENT_API_KEY
-        sync: false
+        value: ""

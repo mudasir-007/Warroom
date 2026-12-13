@@ -13,6 +13,9 @@ scrape_configs:
     docker_sd_configs:
       - host: unix:///var/run/docker.sock
         refresh_interval: 5s
+        filters:
+          - name: label
+            values: ["com.docker.compose.service"]
     relabel_configs:
       - source_labels: ["__meta_docker_container_name"]
         regex: "/(.*)"
@@ -20,6 +23,9 @@ scrape_configs:
       - source_labels: ["__meta_docker_container_label_com_docker_compose_service"]
         target_label: compose_service
     pipeline_stages:
+      - match:
+          selector: '{compose_service!~"gateway|orders|payments|inventory|agent"}'
+          action: drop
       - docker: {}
       - json:
           expressions:
@@ -30,3 +36,6 @@ scrape_configs:
       - labels:
           level:
           service:
+      - structured_metadata:
+          trace_id:
+          span_id:

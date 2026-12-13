@@ -23,6 +23,7 @@ def run(state: IncidentState) -> dict[str, Any]:
     llm_result = invoke_llm_json(
         "You are an SRE triage commander. Return JSON with keys: severity (critical|high|medium|low) and investigators (list).",
         f"Incident: {title}\nService: {service}\nAlert payload: {state.get('alert_payload', {})}",
+        tier="fast",
     )
 
     if llm_result:

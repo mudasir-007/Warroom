@@ -73,6 +73,7 @@ def run(state: IncidentState) -> dict[str, Any]:
     llm_result = invoke_llm_json(
         "You are a principal SRE. Return JSON with key 'hypotheses': list of {id, root_cause, evidence_ids, confidence}.",
         f"Service: {service}\nTitle: {state.get('title', '')}\nEvidence:\n{evidence_text}",
+        tier="reasoning",
     )
 
     hypotheses: list[Hypothesis] = []

@@ -1,26 +1,47 @@
 import asyncio
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from warroom_common import instrument_app, setup_logging, setup_metrics, setup_tracing
 
 from .config import get_settings
 from .graph import run_investigation, stream_investigation
+from .llm import get_provider_circuit_status
+from .sandbox_api import execute_sandbox_remediation
+from .sandbox_api import router as sandbox_router
 from .state import IncidentState
+from .storage import init_storage_and_seed, load_incidents_from_db, persist_incident_to_db
 
 SERVICE_NAME = "warroom-agent"
 logger = setup_logging(SERVICE_NAME)
 tracer = setup_tracing(SERVICE_NAME)
 settings = get_settings()
 
-app = FastAPI(title="Incident War Room Agent API")
+_incidents: dict[str, dict[str, Any]] = {}
+_ws_clients: set[WebSocket] = set()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    db_ok = await asyncio.to_thread(init_storage_and_seed)
+    if db_ok:
+        for rec in await asyncio.to_thread(load_incidents_from_db):
+            _incidents.setdefault(rec["incident_id"], rec)
+        logger.info("Loaded %d persisted incidents from PostgreSQL", len(_incidents))
+    yield
+
+
+app = FastAPI(title="Incident War Room Agent API", lifespan=lifespan)
 instrument_app(app)
 setup_metrics(app, SERVICE_NAME)
+app.include_router(sandbox_router)
 
 allowed_origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
 app.add_middleware(
@@ -28,11 +49,20 @@ app.add_middleware(
     allow_origins=allowed_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization", "X-API-Key"],
 )
 
-_incidents: dict[str, dict[str, Any]] = {}
-_ws_clients: set[WebSocket] = set()
+
+@app.middleware("http")
+async def optional_api_key_middleware(request: Request, call_next):
+    configured_key = get_settings().agent_api_key
+    if configured_key and request.method == "POST" and request.url.path not in ("/health", "/metrics"):
+        header_key = request.headers.get("x-api-key", "")
+        auth_header = request.headers.get("authorization", "")
+        bearer_key = auth_header[7:].strip() if auth_header.startswith("Bearer ") else ""
+        if header_key != configured_key and bearer_key != configured_key:
+            return JSONResponse(status_code=401, content={"detail": "Invalid or missing API key"})
+    return await call_next(request)
 
 
 class IncidentTriggerRequest(BaseModel):
@@ -96,9 +126,27 @@ async def _execute_investigation(incident_id: str, initial_state: IncidentState)
     record["status"] = "investigating"
     await _broadcast({"type": "incident_started", "incident_id": incident_id, "state": record["state"]})
 
+    loop = asyncio.get_running_loop()
+    queue: asyncio.Queue[dict[str, Any] | Exception | None] = asyncio.Queue()
+
+    def _run_stream() -> None:
+        try:
+            for chunk in stream_investigation(initial_state):
+                loop.call_soon_threadsafe(queue.put_nowait, chunk)
+        except Exception as exc:
+            loop.call_soon_threadsafe(queue.put_nowait, exc)
+        finally:
+            loop.call_soon_threadsafe(queue.put_nowait, None)
+
+    worker = asyncio.create_task(asyncio.to_thread(_run_stream))
     try:
-        for chunk in await asyncio.to_thread(lambda: list(stream_investigation(initial_state))):
-            for node_name, update in chunk.items():
+        while True:
+            item = await queue.get()
+            if item is None:
+                break
+            if isinstance(item, Exception):
+                raise item
+            for node_name, update in item.items():
                 if isinstance(update, dict):
                     _merge_update(record, node_name, update)
                     await _broadcast(
@@ -110,18 +158,28 @@ async def _execute_investigation(incident_id: str, initial_state: IncidentState)
                             "state": record["state"],
                         }
                     )
+        await worker
         record["status"] = "awaiting_approval"
+        await asyncio.to_thread(persist_incident_to_db, record)
         await _broadcast({"type": "incident_completed", "incident_id": incident_id, "state": record["state"]})
     except Exception as exc:
+        await worker
         record["status"] = "error"
         record["error"] = str(exc)
+        await asyncio.to_thread(persist_incident_to_db, record)
         logger.error(f"Investigation failed for {incident_id}", exc_info=exc)
         await _broadcast({"type": "incident_error", "incident_id": incident_id, "error": str(exc)})
 
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": SERVICE_NAME, "active_incidents": len(_incidents)}
+    return {
+        "status": "ok",
+        "service": SERVICE_NAME,
+        "environment": get_settings().warroom_env,
+        "active_incidents": len(_incidents),
+        "llm_providers": get_provider_circuit_status(),
+    }
 
 
 @app.post("/incidents")
@@ -137,9 +195,11 @@ async def create_incident(
         "created_at": datetime.now(UTC).isoformat(),
         "updated_at": datetime.now(UTC).isoformat(),
         "remediation_decision": None,
+        "execution_result": None,
         "state": dict(initial_state),
     }
     _incidents[incident_id] = record
+    await asyncio.to_thread(persist_incident_to_db, record)
     logger.info(f"Triggered investigation {incident_id} for service={payload.service}")
 
     if wait:
@@ -147,6 +207,7 @@ async def create_incident(
         record["state"] = dict(final_state)
         record["status"] = "awaiting_approval"
         record["updated_at"] = datetime.now(UTC).isoformat()
+        await asyncio.to_thread(persist_incident_to_db, record)
         await _broadcast({"type": "incident_completed", "incident_id": incident_id, "state": record["state"]})
         return jsonable_encoder(record)
 
@@ -205,19 +266,29 @@ async def decide_remediation(incident_id: str, decision: RemediationDecisionRequ
             detail="Cannot approve remediation blocked by safety policy.",
         )
 
+    execution_result = None
+    if decision.approved:
+        remediation = record["state"].get("remediation")
+        action_text = remediation.get("action", "") if isinstance(remediation, dict) else getattr(remediation, "action", "")
+        service_name = str(record["state"].get("service", "gateway"))
+        execution_result = await execute_sandbox_remediation(service_name, str(action_text))
+
     record["remediation_decision"] = {
         "approved": decision.approved,
         "operator": decision.operator,
         "note": decision.note,
         "decided_at": datetime.now(UTC).isoformat(),
     }
+    record["execution_result"] = execution_result
     record["status"] = "resolved" if decision.approved else "remediation_rejected"
     record["updated_at"] = datetime.now(UTC).isoformat()
+    await asyncio.to_thread(persist_incident_to_db, record)
     await _broadcast(
         {
             "type": "remediation_decision",
             "incident_id": incident_id,
             "decision": record["remediation_decision"],
+            "execution_result": execution_result,
             "status": record["status"],
         }
     )

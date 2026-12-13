@@ -25,6 +25,12 @@ def evaluate_remediation(remediation: Remediation, policy: dict[str, Any] | None
         if str(pattern).lower() in action_lower:
             violations.append(f"Action contains blocked destructive pattern: '{pattern}'")
 
+    allowed_keywords = [str(kw).lower() for kw in rules.get("allowed_action_keywords", []) if str(kw).strip()]
+    if allowed_keywords and not any(kw in action_lower for kw in allowed_keywords):
+        violations.append(
+            f"Action does not match any allowed action keyword ({', '.join(allowed_keywords)})"
+        )
+
     risk_levels = {str(r).lower() for r in rules.get("allowed_risk_levels", ["low", "medium", "high"])}
     if remediation.risk.lower() not in risk_levels:
         violations.append(f"Risk level '{remediation.risk}' is not in allowed levels {sorted(risk_levels)}")

@@ -46,6 +46,19 @@ services:
       timeout: 5s
       retries: 5
 
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: warroom-alertmanager
+    restart: unless-stopped
+    command:
+      - "--config.file=/etc/alertmanager/alertmanager.yml"
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./infra/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    networks:
+      - warroom-net
+
   loki:
     image: grafana/loki:3.1.1
     container_name: warroom-loki
@@ -239,15 +252,31 @@ services:
       PROMETHEUS_URL: http://prometheus:9090
       LOKI_URL: http://loki:3100
       JAEGER_URL: http://jaeger:16686
+      GATEWAY_URL: http://gateway:8000
+      ORDERS_URL: http://orders:8000
+      INVENTORY_URL: http://inventory:8000
+      PAYMENTS_URL: http://payments:8000
+      REPO_PATH: /workspace
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      LLM_PROVIDER_ORDER: ${LLM_PROVIDER_ORDER:-groq,gemini,openai}
+      LLM_MODEL_GROQ: ${LLM_MODEL_GROQ:-qwen/qwen3.8-27b}
+      LLM_MODEL_GROQ_REASONING: ${LLM_MODEL_GROQ_REASONING:-openai/gpt-oss-120b}
+      LLM_MODEL_GOOGLE: ${LLM_MODEL_GOOGLE:-gemini-3.5-flash-lite}
+      LLM_MODEL_GOOGLE_REASONING: ${LLM_MODEL_GOOGLE_REASONING:-gemini-3.5-flash-lite}
+      LLM_MODEL_OPENAI: ${LLM_MODEL_OPENAI:-gpt-4o-mini}
       LANGSMITH_TRACING: ${LANGSMITH_TRACING:-false}
       LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
       LANGSMITH_PROJECT: ${LANGSMITH_PROJECT:-incident-war-room}
       PINECONE_API_KEY: ${PINECONE_API_KEY:-}
       PINECONE_INDEX: ${PINECONE_INDEX:-warroom-knowledge}
+      AGENT_API_KEY: ${AGENT_API_KEY:-}
       CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000
+    volumes:
+      - ./.git:/workspace/.git:ro
+      - ./services:/workspace/services:ro
     ports:
       - "8080:8080"
     depends_on:

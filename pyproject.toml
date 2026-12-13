@@ -21,6 +21,11 @@ exclude = ["frontend/node_modules", ".venv"]
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.pytest.ini_options]
+pythonpath = [
+    "services/common",
+    "agent",
+    "fault_injector",
+]
 testpaths = [
     "services/common/tests",
     "services/tests",

@@ -1,0 +1,94 @@
+services:
+  - type: web
+    name: warroom-payments
+    runtime: docker
+    dockerfilePath: services/payments/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: WARROOM_ENV
+        value: local
+      - key: DATABASE_URL
+        sync: false
+
+  - type: web
+    name: warroom-inventory
+    runtime: docker
+    dockerfilePath: services/inventory/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: WARROOM_ENV
+        value: local
+      - key: DATABASE_URL
+        sync: false
+
+  - type: web
+    name: warroom-orders
+    runtime: docker
+    dockerfilePath: services/orders/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: WARROOM_ENV
+        value: local
+      - key: DATABASE_URL
+        sync: false
+      - key: INVENTORY_URL
+        sync: false
+      - key: PAYMENTS_URL
+        sync: false
+
+  - type: web
+    name: warroom-gateway
+    runtime: docker
+    dockerfilePath: services/gateway/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: WARROOM_ENV
+        value: local
+      - key: ORDERS_URL
+        sync: false
+      - key: INVENTORY_URL
+        sync: false
+      - key: PAYMENTS_URL
+        sync: false
+
+  - type: web
+    name: warroom-agent
+    runtime: docker
+    dockerfilePath: agent/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: WARROOM_ENV
+        value: local
+      - key: DATABASE_URL
+        sync: false
+      - key: GATEWAY_URL
+        sync: false
+      - key: ORDERS_URL
+        sync: false
+      - key: INVENTORY_URL
+        sync: false
+      - key: PAYMENTS_URL
+        sync: false
+      - key: LLM_PROVIDER_ORDER
+        value: groq,gemini,openai
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: LANGSMITH_TRACING
+        value: "true"
+      - key: LANGSMITH_API_KEY
+        sync: false
+      - key: LANGSMITH_PROJECT
+        value: incident-war-room
+      - key: CORS_ORIGINS
+        sync: false
+      - key: AGENT_API_KEY
+        sync: false

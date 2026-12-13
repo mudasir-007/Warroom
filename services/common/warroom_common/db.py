@@ -4,12 +4,20 @@ from contextlib import contextmanager
 from typing import Any
 
 
+def normalize_database_url(url: str) -> str:
+    """Normalize postgres:// URLs (e.g. Render/Neon) for psycopg compatibility."""
+    if url.startswith("postgres://"):
+        return "postgresql://" + url[len("postgres://") :]
+    return url
+
+
 def get_database_url() -> str:
     """Return DATABASE_URL from environment with a local development fallback."""
-    return os.getenv(
+    raw = os.getenv(
         "DATABASE_URL",
         "postgresql://warroom:change_me@postgres:5432/warroom",
     )
+    return normalize_database_url(raw)
 
 
 @contextmanager

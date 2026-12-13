@@ -18,6 +18,8 @@ def fetch_recent_deploys(service: str, *, limit: int = 5) -> list[dict[str, Any]
         proc = subprocess.run(
             [
                 "git",
+                "-c",
+                f"safe.directory={repo_root.resolve()}",
                 "-C",
                 str(repo_root),
                 "log",

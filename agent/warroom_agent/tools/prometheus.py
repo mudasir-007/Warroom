@@ -46,6 +46,9 @@ def fetch_service_red_metrics(service: str) -> dict[str, Any]:
             "histogram_quantile(0.95, sum by (le) "
             f'(rate(http_request_duration_seconds_bucket{{service="{safe_service}"}}[2m])))'
         ),
+        "memory_rss_mb": (
+            f'max(process_resident_memory_bytes{{job="{safe_service}"}}) / 1048576'
+        ),
     }
 
     metrics: dict[str, Any] = {}

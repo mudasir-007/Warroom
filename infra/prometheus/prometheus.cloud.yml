@@ -13,8 +13,10 @@ rule_files:
 
 scrape_configs:
   - job_name: prometheus
+    scheme: https
+    metrics_path: /metrics
     static_configs:
-      - targets: ["localhost:9090"]
+      - targets: ["warroom-prometheus.onrender.com"]
 
   - job_name: gateway
     scheme: https

@@ -71,7 +71,7 @@ export default function SystemPage() {
 
       {/* External Consoles */}
       <section
-        style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 10 }}
+        style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: 10 }}
         aria-label="Observability console links"
       >
         {CONSOLES.map((item) => (
@@ -86,13 +86,17 @@ export default function SystemPage() {
               flexDirection: "column",
               justifyContent: "space-between",
               gap: 8,
+              minWidth: 0,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 6, minWidth: 0 }}>
               <strong style={{ fontSize: 14 }}>{item.name}</strong>
-              <span className="badge mono">
+              <span
+                className="badge mono"
+                style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}
+              >
                 {item.host}
-                <ExternalLink size={11} aria-hidden="true" />
+                <ExternalLink size={11} aria-hidden="true" style={{ flexShrink: 0 }} />
               </span>
             </div>
             <div style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>{item.detail}</div>

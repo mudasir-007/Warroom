@@ -1,0 +1,9 @@
+FROM prom/prometheus:v2.54.1
+
+COPY infra/prometheus/prometheus.cloud.yml /etc/prometheus/prometheus.yml
+COPY infra/prometheus/alerts.yml /etc/prometheus/alerts.yml
+
+EXPOSE 9090
+
+ENTRYPOINT ["/bin/sh", "-c"]
+CMD ["exec /bin/prometheus --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/tmp/prometheus --storage.tsdb.retention.time=2d --web.enable-lifecycle --web.listen-address=0.0.0.0:${PORT:-9090}"]

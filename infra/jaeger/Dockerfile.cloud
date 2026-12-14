@@ -1,0 +1,12 @@
+FROM jaegertracing/all-in-one:1.60 AS jaeger
+
+FROM nginx:1.27-alpine
+
+COPY --from=jaeger /go/bin/ /usr/local/bin/
+COPY infra/jaeger/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY infra/jaeger/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+
+EXPOSE 16686
+
+ENTRYPOINT ["/entrypoint.sh"]

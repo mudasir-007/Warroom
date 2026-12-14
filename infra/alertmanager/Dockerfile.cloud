@@ -1,0 +1,8 @@
+FROM prom/alertmanager:v0.27.0
+
+COPY infra/alertmanager/alertmanager.cloud.yml /etc/alertmanager/alertmanager.yml
+
+EXPOSE 9093
+
+ENTRYPOINT ["/bin/sh", "-c"]
+CMD ["exec /bin/alertmanager --config.file=/etc/alertmanager/alertmanager.yml --storage.path=/tmp/alertmanager --web.listen-address=0.0.0.0:${PORT:-9093}"]

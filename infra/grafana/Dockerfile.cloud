@@ -1,0 +1,9 @@
+FROM grafana/grafana:11.2.2
+
+COPY infra/grafana/provisioning/datasources/datasources.cloud.yml /etc/grafana/provisioning/datasources/datasources.yml
+COPY infra/grafana/provisioning/dashboards/ /etc/grafana/provisioning/dashboards/
+
+EXPOSE 3000
+
+ENTRYPOINT ["/bin/sh", "-c"]
+CMD ["export GF_SERVER_HTTP_PORT=${PORT:-3000}; exec /run.sh"]

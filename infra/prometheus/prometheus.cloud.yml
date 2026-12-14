@@ -1,0 +1,47 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+alerting:
+  alertmanagers:
+    - scheme: https
+      static_configs:
+        - targets: ["warroom-alertmanager.onrender.com"]
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: gateway
+    scheme: https
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["warroom-gateway.onrender.com"]
+
+  - job_name: orders
+    scheme: https
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["warroom-orders.onrender.com"]
+
+  - job_name: payments
+    scheme: https
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["warroom-payments.onrender.com"]
+
+  - job_name: inventory
+    scheme: https
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["warroom-inventory.onrender.com"]
+
+  - job_name: warroom-agent
+    scheme: https
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["warroom-agent.onrender.com"]

@@ -127,7 +127,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{compose_service=~\"gateway|orders|payments|inventory|agent\"}"
+          "expr": "{service=~\"gateway|orders|payments|inventory|warroom-agent\"}"
         }
       ]
     }

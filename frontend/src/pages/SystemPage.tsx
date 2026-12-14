@@ -53,7 +53,7 @@ export default function SystemPage() {
         <div>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 600 }}>System & Observability Stack</h1>
           <p style={{ margin: "2px 0 0", fontSize: 13, color: "var(--text-secondary)" }}>
-            Live backend connectivity, LLM provider circuits, and local observability consoles.
+            Live backend connectivity, LLM provider circuits, and observability consoles.
           </p>
         </div>
         <button

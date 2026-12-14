@@ -1,5 +1,58 @@
 services:
   - type: web
+    name: warroom-loki
+    runtime: docker
+    plan: free
+    dockerfilePath: infra/loki/Dockerfile.cloud
+    dockerContext: .
+    healthCheckPath: /ready
+
+  - type: web
+    name: warroom-jaeger
+    runtime: docker
+    plan: free
+    dockerfilePath: infra/jaeger/Dockerfile.cloud
+    dockerContext: .
+    healthCheckPath: /
+
+  - type: web
+    name: warroom-alertmanager
+    runtime: docker
+    plan: free
+    dockerfilePath: infra/alertmanager/Dockerfile.cloud
+    dockerContext: .
+    healthCheckPath: /-/healthy
+
+  - type: web
+    name: warroom-prometheus
+    runtime: docker
+    plan: free
+    dockerfilePath: infra/prometheus/Dockerfile.cloud
+    dockerContext: .
+    healthCheckPath: /-/healthy
+
+  - type: web
+    name: warroom-grafana
+    runtime: docker
+    plan: free
+    dockerfilePath: infra/grafana/Dockerfile.cloud
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: PROMETHEUS_URL
+        value: https://warroom-prometheus.onrender.com
+      - key: LOKI_URL
+        value: https://warroom-loki.onrender.com
+      - key: JAEGER_URL
+        value: https://warroom-jaeger.onrender.com
+      - key: GF_SECURITY_ADMIN_USER
+        value: admin
+      - key: GF_SECURITY_ADMIN_PASSWORD
+        sync: false
+      - key: GF_USERS_ALLOW_SIGN_UP
+        value: "false"
+
+  - type: web
     name: warroom-payments
     runtime: docker
     plan: free
@@ -11,6 +64,10 @@ services:
         value: local
       - key: DATABASE_URL
         sync: false
+      - key: LOKI_PUSH_URL
+        value: https://warroom-loki.onrender.com
+      - key: OTEL_EXPORTER_OTLP_ENDPOINT
+        value: https://warroom-jaeger.onrender.com
 
   - type: web
     name: warroom-inventory
@@ -24,6 +81,10 @@ services:
         value: local
       - key: DATABASE_URL
         sync: false
+      - key: LOKI_PUSH_URL
+        value: https://warroom-loki.onrender.com
+      - key: OTEL_EXPORTER_OTLP_ENDPOINT
+        value: https://warroom-jaeger.onrender.com
 
   - type: web
     name: warroom-orders
@@ -38,9 +99,13 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: INVENTORY_URL
-        value: ""
+        value: https://warroom-inventory.onrender.com
       - key: PAYMENTS_URL
-        value: ""
+        value: https://warroom-payments.onrender.com
+      - key: LOKI_PUSH_URL
+        value: https://warroom-loki.onrender.com
+      - key: OTEL_EXPORTER_OTLP_ENDPOINT
+        value: https://warroom-jaeger.onrender.com
 
   - type: web
     name: warroom-gateway
@@ -53,11 +118,15 @@ services:
       - key: WARROOM_ENV
         value: local
       - key: ORDERS_URL
-        value: ""
+        value: https://warroom-orders.onrender.com
       - key: INVENTORY_URL
-        value: ""
+        value: https://warroom-inventory.onrender.com
       - key: PAYMENTS_URL
-        value: ""
+        value: https://warroom-payments.onrender.com
+      - key: LOKI_PUSH_URL
+        value: https://warroom-loki.onrender.com
+      - key: OTEL_EXPORTER_OTLP_ENDPOINT
+        value: https://warroom-jaeger.onrender.com
 
   - type: web
     name: warroom-agent
@@ -71,14 +140,24 @@ services:
         value: local
       - key: DATABASE_URL
         sync: false
+      - key: PROMETHEUS_URL
+        value: https://warroom-prometheus.onrender.com
+      - key: LOKI_URL
+        value: https://warroom-loki.onrender.com
+      - key: JAEGER_URL
+        value: https://warroom-jaeger.onrender.com
+      - key: LOKI_PUSH_URL
+        value: https://warroom-loki.onrender.com
+      - key: OTEL_EXPORTER_OTLP_ENDPOINT
+        value: https://warroom-jaeger.onrender.com
       - key: GATEWAY_URL
-        value: ""
+        value: https://warroom-gateway.onrender.com
       - key: ORDERS_URL
-        value: ""
+        value: https://warroom-orders.onrender.com
       - key: INVENTORY_URL
-        value: ""
+        value: https://warroom-inventory.onrender.com
       - key: PAYMENTS_URL
-        value: ""
+        value: https://warroom-payments.onrender.com
       - key: LLM_PROVIDER_ORDER
         value: groq,gemini,openai
       - key: LLM_MODEL_GROQ
@@ -102,6 +181,6 @@ services:
       - key: LANGSMITH_PROJECT
         value: incident-war-room
       - key: CORS_ORIGINS
-        value: "http://localhost:5173"
+        value: "https://warroom-ten-omega.vercel.app,http://localhost:5173"
       - key: AGENT_API_KEY
         value: ""

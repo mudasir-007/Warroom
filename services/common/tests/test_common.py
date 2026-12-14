@@ -65,3 +65,12 @@ def test_metrics_middleware_and_endpoint():
     body = metrics_res.text
     assert 'http_requests_total{method="GET",path="/items/{item_id}",service="test-service",status="200"}' in body
     assert 'http_request_duration_seconds_count{method="GET",path="/items/{item_id}",service="test-service"}' in body
+
+
+def test_loki_push_handler_attaches_when_configured(monkeypatch):
+    from warroom_common.logging import _LokiPushHandler, redact_log_text
+
+    monkeypatch.setenv("LOKI_PUSH_URL", "https://loki.example.com")
+    logger = setup_logging("loki-test-service")
+    assert any(isinstance(h, _LokiPushHandler) for h in logger.handlers)
+    assert "[REDACTED]" in redact_log_text("https://x?key=AQ.Ab8RN6Kg1k2oPaqV")

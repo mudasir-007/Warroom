@@ -1,7 +1,12 @@
 import json
 import logging
+import os
+import queue
 import re
 import sys
+import threading
+import time
+import urllib.request
 from datetime import UTC, datetime
 
 from opentelemetry import trace
@@ -67,16 +72,83 @@ class JSONFormatter(logging.Formatter):
         return json.dumps(log_obj)
 
 
+class _LokiPushHandler(logging.Handler):
+    """Non-blocking background HTTP batch pusher for Loki when LOKI_PUSH_URL is set."""
+
+    def __init__(self, service_name: str, push_url: str) -> None:
+        super().__init__()
+        self.service_name = service_name
+        self.endpoint = f"{push_url.rstrip('/')}/loki/api/v1/push"
+        self._queue: queue.Queue[tuple[str, str, str]] = queue.Queue(maxsize=500)
+        self._worker = threading.Thread(target=self._run, daemon=True, name=f"loki-push-{service_name}")
+        self._worker.start()
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            line = self.format(record)
+            ts_ns = str(int(record.created * 1_000_000_000))
+            self._queue.put_nowait((record.levelname, ts_ns, line))
+        except Exception:
+            pass
+
+    def _run(self) -> None:
+        while True:
+            try:
+                first = self._queue.get()
+            except Exception:
+                return
+            batches: dict[str, list[list[str]]] = {}
+            level, ts_ns, line = first
+            batches.setdefault(level, []).append([ts_ns, line])
+            deadline = time.monotonic() + 1.0
+            while len(batches.get(level, [])) < 20 and time.monotonic() < deadline:
+                try:
+                    lvl, t_ns, ln = self._queue.get(timeout=0.2)
+                    batches.setdefault(lvl, []).append([t_ns, ln])
+                except queue.Empty:
+                    break
+
+            streams = [
+                {
+                    "stream": {"service": self.service_name, "level": lvl, "compose_service": self.service_name},
+                    "values": values,
+                }
+                for lvl, values in batches.items()
+            ]
+            payload = json.dumps({"streams": streams}).encode("utf-8")
+            req = urllib.request.Request(
+                self.endpoint,
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=3):
+                    pass
+            except Exception:
+                pass
+
+
 def setup_logging(service_name: str) -> logging.Logger:
-    """Configure a structured stdout JSON logger for a microservice."""
+    """Configure a structured stdout JSON logger (plus optional Loki HTTP push) for a microservice."""
     logger = logging.getLogger(service_name)
     logger.setLevel(logging.INFO)
     logger.propagate = False
 
     if not logger.handlers:
+        formatter = JSONFormatter()
+        service_filter = _ServiceFilter(service_name)
+
         handler = logging.StreamHandler(sys.stdout)
-        handler.setFormatter(JSONFormatter())
-        handler.addFilter(_ServiceFilter(service_name))
+        handler.setFormatter(formatter)
+        handler.addFilter(service_filter)
         logger.addHandler(handler)
+
+        loki_push_url = os.getenv("LOKI_PUSH_URL", "").strip()
+        if loki_push_url.startswith(("http://", "https://")):
+            loki_handler = _LokiPushHandler(service_name, loki_push_url)
+            loki_handler.setFormatter(formatter)
+            loki_handler.addFilter(service_filter)
+            logger.addHandler(loki_handler)
 
     return logger

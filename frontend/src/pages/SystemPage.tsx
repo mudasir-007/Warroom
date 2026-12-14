@@ -2,29 +2,37 @@ import { ExternalLink, RefreshCw, Server } from "lucide-react";
 import { ENV } from "../lib/env";
 import { useWarRoomStore } from "../stores/warroomStore";
 
+const formatHostLabel = (url: string): string => {
+  try {
+    return new URL(url).host;
+  } catch {
+    return url;
+  }
+};
+
 const CONSOLES = [
   {
     name: "Grafana Dashboards",
     url: `${ENV.grafanaUrl}/d/warroom-services-red`,
-    port: ":3000",
+    host: formatHostLabel(ENV.grafanaUrl),
     detail: "Service RED metrics (Prometheus) + Live Application & Agent Logs (Loki).",
   },
   {
     name: "Prometheus Metrics & Rules",
     url: `${ENV.prometheusUrl}/alerts`,
-    port: ":9090",
+    host: formatHostLabel(ENV.prometheusUrl),
     detail: "PromQL query UI, active scrape targets, and alert rules.",
   },
   {
     name: "Jaeger Distributed Tracing",
     url: ENV.jaegerUrl,
-    port: ":16686",
+    host: formatHostLabel(ENV.jaegerUrl),
     detail: "End-to-end OTLP request spans across gateway, orders, inventory, payments, and agent.",
   },
   {
     name: "Alertmanager",
     url: ENV.alertmanagerUrl,
-    port: ":9093",
+    host: formatHostLabel(ENV.alertmanagerUrl),
     detail: "Routes firing Prometheus alerts directly into POST /alerts/prometheus.",
   },
 ];
@@ -83,7 +91,7 @@ export default function SystemPage() {
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
               <strong style={{ fontSize: 14 }}>{item.name}</strong>
               <span className="badge mono">
-                {item.port}
+                {item.host}
                 <ExternalLink size={11} aria-hidden="true" />
               </span>
             </div>
